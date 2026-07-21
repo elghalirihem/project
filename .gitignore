@@ -1,0 +1,18 @@
+# Python
+scraper/venv/
+scraper/__pycache__/
+scraper/chroma_db/
+scraper/*.json
+
+# Node
+backend-api/node_modules/
+chat-widget/node_modules/
+chat-widget/dist/
+
+# Environnements sensibles
+.env
+scraper/.env
+*.env
+
+# Autres
+.venv/
