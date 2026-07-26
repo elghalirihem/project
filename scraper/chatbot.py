@@ -31,7 +31,24 @@ Règles :
 7. Si aucune information pertinente n'est trouvée dans le contexte, réponds exactement :
 "Je ne dispose malheureusement pas des informations nécessaires provenant du site officiel ASTREE Assurances pour répondre à votre question. Je vous invite à contacter directement ASTREE Assurances."
 """
+def reformuler_question(question, historique):
+    if not historique:
+        return question
+    historique_texte = "\n".join(f"{m['role']}: {m['content']}" for m in historique[-6:])
+    prompt = f"""Voici l'historique récent d'une conversation :
+{historique_texte}
 
+Nouvelle question de l'utilisateur : "{question}"
+
+Reformule cette question pour qu'elle soit compréhensible seule, sans dépendre du contexte précédent (ajoute le sujet dont on parle si nécessaire). Réponds UNIQUEMENT avec la question reformulée, rien d'autre."""
+
+    completion = client_groq.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=[{"role": "user", "content": prompt}],
+        temperature=0,
+        max_tokens=100
+    )
+    return completion.choices[0].message.content.strip()
 def rechercher_passages(question, top_k=TOP_K):
     vecteur_question = embed_model.encode(question).tolist()
     resultats = collection.query(
@@ -50,7 +67,13 @@ def construire_contexte(passages):
     return "\n\n".join(blocs)
 
 def generer_reponse(question, historique=None):
-    passages = rechercher_passages(question)
+    if historique:
+        messages_user = [m["content"] for m in historique if m["role"] == "user"]
+        premier_sujet = messages_user[0] if messages_user else ""
+        requete_recherche = f"{premier_sujet} {question}"
+    else:
+        requete_recherche = question
+    passages = rechercher_passages(requete_recherche)
     contexte = construire_contexte(passages)
 
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
