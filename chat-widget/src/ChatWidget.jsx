@@ -1,78 +1,98 @@
-import { useState, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './ChatWidget.css';
 
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
+const WELCOME_MESSAGE = "Bonjour ! Je suis l'assistant ASTREE Assurances. Comment puis-je vous aider ?";
+
 function ChatWidget() {
-  const [messages, setMessages] = useState([
-    { role: 'assistant', content: "Bonjour ! Je suis l'assistant ASTREE Assurances. Comment puis-je vous aider ?" }
-  ]);
+  const [messages, setMessages] = useState([{ role: 'assistant', content: WELCOME_MESSAGE }]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const sessionId = useRef(crypto.randomUUID());
+  const abortController = useRef(null);
+  const messagesEndRef = useRef(null);
+
+  useEffect(() => messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), [messages, loading]);
+  useEffect(() => () => abortController.current?.abort(), []);
+
+  const updateLastMessage = (updater) => {
+    setMessages((previous) => {
+      const next = [...previous];
+      next[next.length - 1] = updater(next[next.length - 1]);
+      return next;
+    });
+  };
 
   const envoyerMessage = async () => {
-    if (!input.trim() || loading) return;
-
     const userMessage = input.trim();
-    setMessages(prev => [...prev, { role: 'user', content: userMessage }]);
+    if (!userMessage || loading) return;
+
+    setMessages((previous) => [...previous, { role: 'user', content: userMessage }, { role: 'assistant', content: '', sources: [] }]);
     setInput('');
     setLoading(true);
+    const controller = new AbortController();
+    abortController.current = controller;
 
     try {
-      const res = await fetch('http://localhost:3001/api/chat', {
+      const res = await fetch(`${API_URL}/api/chat/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: userMessage, sessionId: sessionId.current })
+        body: JSON.stringify({ message: userMessage, sessionId: sessionId.current }),
+        signal: controller.signal
       });
-      const data = await res.json();
+      if (!res.ok || !res.body) throw new Error('Réponse du serveur invalide');
 
-      if (data.error) {
-        setMessages(prev => [...prev, { role: 'assistant', content: "Erreur : " + data.error }]);
-      } else {
-        setMessages(prev => [...prev, { role: 'assistant', content: data.reponse, sources: data.sources }]);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const events = buffer.split('\n\n');
+        buffer = events.pop();
+        for (const event of events) {
+          if (!event.startsWith('data: ')) continue;
+          const payload = JSON.parse(event.slice(6));
+          if (payload.type === 'sources') updateLastMessage((message) => ({ ...message, sources: payload.sources }));
+          if (payload.type === 'chunk') updateLastMessage((message) => ({ ...message, content: message.content + payload.content }));
+          if (payload.type === 'error') updateLastMessage(() => ({ role: 'assistant', content: `Erreur : ${payload.error}` }));
+        }
       }
-    } catch (err) {
-      setMessages(prev => [...prev, { role: 'assistant', content: "Erreur de connexion au serveur." }]);
+    } catch (error) {
+      if (error.name !== 'AbortError') updateLastMessage(() => ({ role: 'assistant', content: 'Erreur de connexion au serveur. Réessayez dans quelques instants.' }));
     } finally {
+      if (abortController.current === controller) abortController.current = null;
       setLoading(false);
     }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
+  const annuler = () => abortController.current?.abort();
+  const handleKeyDown = (event) => {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
       envoyerMessage();
     }
   };
 
   return (
-    <div className="chat-container">
-      <div className="chat-header">Assistant ASTREE Assurances</div>
-      <div className="chat-messages">
-        {messages.map((m, i) => (
-          <div key={i} className={`message ${m.role}`}>
-            <p>{m.content}</p>
-            {m.sources && m.sources.length > 0 && (
-              <div className="sources">
-                Sources : {m.sources.map((s, j) => (
-                  <a key={j} href={s} target="_blank" rel="noreferrer">[{j + 1}]</a>
-                ))}
-              </div>
-            )}
-          </div>
+    <main className="chat-container" aria-label="Assistant ASTREE Assurances">
+      <header className="chat-header"><span>Assistant ASTREE Assurances</span><small>Réponses issues du site officiel</small></header>
+      <section className="chat-messages" aria-live="polite">
+        {messages.map((message, index) => (
+          <article key={index} className={`message ${message.role}`}>
+            <p>{message.content || (loading && index === messages.length - 1 ? 'L’assistant rédige sa réponse…' : '')}</p>
+            {message.sources?.length > 0 && <div className="sources">Sources : {message.sources.map((source, sourceIndex) => <a key={source} href={source} target="_blank" rel="noreferrer">[{sourceIndex + 1}]</a>)}</div>}
+          </article>
         ))}
-        {loading && <div className="message assistant">L'assistant réfléchit...</div>}
-      </div>
-      <div className="chat-input">
-        <textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder="Posez votre question sur les assurances Astree..."
-          rows={2}
-        />
-        <button onClick={envoyerMessage} disabled={loading}>Envoyer</button>
-      </div>
-    </div>
+        <div ref={messagesEndRef} />
+      </section>
+      <form className="chat-input" onSubmit={(event) => { event.preventDefault(); envoyerMessage(); }}>
+        <label className="sr-only" htmlFor="chat-question">Votre question</label>
+        <textarea id="chat-question" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="Posez votre question sur les assurances ASTREE…" rows={2} maxLength={1500} disabled={loading} />
+        {loading ? <button type="button" className="secondary" onClick={annuler}>Arrêter</button> : <button type="submit" disabled={!input.trim()}>Envoyer</button>}
+      </form>
+    </main>
   );
 }
 

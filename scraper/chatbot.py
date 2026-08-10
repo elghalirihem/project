@@ -66,7 +66,7 @@ def construire_contexte(passages):
         blocs.append(f"[Passage {i} - Source: {p['source']}]\n{p['texte']}")
     return "\n\n".join(blocs)
 
-def generer_reponse(question, historique=None):
+def preparer_requete(question, historique=None):
     if historique:
         messages_user = [m["content"] for m in historique if m["role"] == "user"]
         premier_sujet = messages_user[0] if messages_user else ""
@@ -86,6 +86,13 @@ def generer_reponse(question, historique=None):
         "content": f"Contexte:\n{contexte}\n\nQuestion: {question}"
     })
 
+    sources = list(set(p["url"] for p in passages))
+    return messages, sources
+
+
+def generer_reponse(question, historique=None):
+    messages, sources = preparer_requete(question, historique)
+
     completion = client_groq.chat.completions.create(
         model=GROQ_MODEL,
         messages=messages,
@@ -94,8 +101,21 @@ def generer_reponse(question, historique=None):
     )
 
     reponse = completion.choices[0].message.content
-    sources = list(set(p["url"] for p in passages))
     return {"reponse": reponse, "sources": sources}
+
+
+def generer_reponse_stream(messages):
+    stream = client_groq.chat.completions.create(
+        model=GROQ_MODEL,
+        messages=messages,
+        temperature=0.3,
+        max_tokens=500,
+        stream=True
+    )
+    for chunk in stream:
+        delta = chunk.choices[0].delta.content
+        if delta:
+            yield delta
 
 
 # ── Test rapide en ligne de commande ──

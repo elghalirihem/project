@@ -93,9 +93,11 @@ if resultats:
     print("=" * 50)
 
     resultats_tries = sorted(resultats, key=lambda x: x["rouge1_f1"])
-    print("\n5 questions avec le score ROUGE-1 le plus faible :")
-    for r in resultats_tries[:5]:
-        print(f"  - [{r['rouge1_f1']}] {r['question']}")
+    print("\n10 questions avec le score ROUGE-1 le plus faible :")
+    for r in resultats_tries[:10]:
+        print(f"\n  - [{r['rouge1_f1']}] {r['question']}")
+        print(f"    Attendu : {r['reponse_ideale'][:150]}")
+        print(f"    Généré  : {r['reponse_generee'][:150]}")
 
     rapport = {
         "moyenne_rouge1": round(moyenne_rouge1, 3),
