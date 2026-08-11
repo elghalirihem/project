@@ -2,48 +2,48 @@
 RAPPORT D'EVALUATION - CHATBOT ASTREE ASSURANCES
 ============================================================
 
-Questions évaluées : 30/30
-Score ROUGE-1 moyen : 0.411
-Score ROUGE-L moyen : 0.361
+Questions évaluées : 27/50
+Score ROUGE-1 moyen : 0.408
+Score ROUGE-L moyen : 0.349
 
 --- TOP 10 DES QUESTIONS LES PLUS FAIBLES ---
 
-1. [0.026] Qu'est-ce qui est couvert par l'assurance auto tous risques ?
+1. [0.049] Qu'est-ce qui est couvert par l'assurance auto tous risques ?
    Attendu : Il est recommandé d'évaluer ses besoins spécifiques en matière de protection et de sécurité, et d'utiliser le simulateur
-   Généré  : L'assurance auto tous risques couvre les dommages directs subis par votre véhicule, que ce soit suite à une collision av
+   Généré  : Selon le passage "Automobile", l'assurance auto tous risques couvre les dommages directs subis par votre véhicule, que c
 
-2. [0.085] ASTREE est-elle cotée en bourse ?
-   Attendu : Oui, ASTREE Assurances est une société anonyme cotée en bourse, avec un capital de 30 millions de dinars.
-   Généré  : Je ne dispose malheureusement pas des informations nécessaires provenant du site officiel ASTREE Assurances pour répondr
-
-3. [0.143] Quel groupe possède ASTREE Assurances ?
+2. [0.143] Quel groupe possède ASTREE Assurances ?
    Attendu : ASTREE Assurances fait partie du Groupe Banque de Tunisie, filiale de la banque depuis 2005.
    Généré  : Je ne dispose malheureusement pas des informations nécessaires provenant du site officiel ASTREE Assurances pour répondr
 
-4. [0.207] Que couvrent les Assurances Individuelles Accidents ?
-   Attendu : Cette assurance protège l'assuré contre les dommages corporels résultant d'accidents survenant dans sa vie privée ou pro
-   Généré  : Les Assurances Individuelles Accidents offrent une protection optimale contre les imprévus, couvrant les dommages corpor
-
-5. [0.214] Quelles sont les garanties de la Multirisque Habitation ?
-   Attendu : La Multirisque Habitation MENZEL + DARNA offre une couverture complète et flexible pour protéger l'habitation, que l'on 
-   Généré  : La Multirisque Habitation MENZEL + DARNA d'ASTREE Assurances offre une couverture complète et flexible pour protéger eff
-
-6. [0.214] Comment déclarer un sinistre chez ASTREE ?
-   Attendu : Il faut indiquer le jour, l'heure et le lieu du sinistre, ses causes et circonstances, et si possible les noms et adress
-   Généré  : Selon les informations disponibles sur le site officiel d'ASTREE Assurances, notamment dans les sections "Assurances Ind
-
-7. [0.23] L'épargne Astree peut-elle servir à préparer la retraite ?
-   Attendu : Oui, Epargne Plus peut être utilisée pour financer des projets à court ou long terme, préparer la retraite, ou transmett
-   Généré  : Oui, l'épargne Astree peut servir à préparer la retraite. Selon le passage "Prévoyance & Epargne Retraite", le contrat "
-
-8. [0.256] ASTREE propose-t-elle une assistance en cas de panne automobile ?
-   Attendu : Oui, le service d'assistance automobile d'ASTREE fournit un soutien immédiat en cas de panne ou d'accident.
-   Généré  : Oui, ASTREE propose une assistance en cas de panne automobile. Selon le passage 1 - Source: Automobile, vous pouvez appe
-
-9. [0.273] Quel est le nom du produit d'assurance voyage ?
+3. [0.206] Quel est le nom du produit d'assurance voyage ?
    Attendu : Le produit s'appelle Assurance voyage (Groupes & Sociétés), en partenariat avec EUROP Assistance.
-   Généré  : Le nom du produit d'assurance voyage n'est pas explicitement mentionné dans les passages fournis. Cependant, il est ques
+   Généré  : Le produit d'assurance voyage proposé par ASTREE Assurances est appelé "Assurance voyage" ou plus spécifiquement "Assura
 
-10. [0.274] Que couvrent les Assurances Individuelles Scolaire ?
+4. [0.227] Comment déclarer un sinistre chez ASTREE ?
+   Attendu : Il faut indiquer le jour, l'heure et le lieu du sinistre, ses causes et circonstances, et si possible les noms et adress
+   Généré  : Pour déclarer un sinistre chez ASTREE, vous devez suivre les étapes suivantes, comme indiqué dans le passage "Assurances
+
+5. [0.229] Quelles sont les garanties de la Multirisque Habitation ?
+   Attendu : La Multirisque Habitation MENZEL + DARNA offre une couverture complète et flexible pour protéger l'habitation, que l'on 
+   Généré  : Selon la page "Habitation" du site officiel d'ASTREE Assurances, les garanties de la Multirisque Habitation MENZEL + DAR
+
+6. [0.252] L'épargne Astree peut-elle servir à préparer la retraite ?
+   Attendu : Oui, Epargne Plus peut être utilisée pour financer des projets à court ou long terme, préparer la retraite, ou transmett
+   Généré  : Oui, l'épargne Astree peut servir à préparer la retraite. Selon le passage "Prévoyance & Epargne Retraite", le contrat P
+
+7. [0.281] ASTREE est-elle cotée en bourse ?
+   Attendu : Oui, ASTREE Assurances est une société anonyme cotée en bourse, avec un capital de 30 millions de dinars.
+   Généré  : Oui, ASTREE Assurances est cotée en bourse. Selon le passage 2 - Source: Présentation, ASTREE Assurances a procédé à son
+
+8. [0.286] En quelle année a été créée ASTREE Assurances ?
+   Attendu : ASTREE Assurances a été créée en 1949 et fête ses 76 ans en 2025.
+   Généré  : ASTREE Assurances a été créée en 1949, comme indiqué dans la page "Présentation" du site officiel. Cette année marque le
+
+9. [0.31] Que couvrent les Assurances Individuelles Scolaire ?
    Attendu : Cette garantie assure la sécurité des enfants scolarisés contre les accidents survenant dans toutes les sphères de leur 
    Généré  : Les Assurances Individuelles Scolaire offrent une protection complète pour les enfants scolarisés contre les accidents s
+
+10. [0.319] Que couvrent les Assurances Individuelles Accidents ?
+   Attendu : Cette assurance protège l'assuré contre les dommages corporels résultant d'accidents survenant dans sa vie privée ou pro
+   Généré  : Les Assurances Individuelles Accidents offrent une protection optimale contre les imprévus, couvrant les dommages corpor

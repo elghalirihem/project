@@ -3,6 +3,12 @@ import './ChatWidget.css';
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001';
 const WELCOME_MESSAGE = "Bonjour ! Je suis l'assistant ASTREE Assurances. Comment puis-je vous aider ?";
+const SUGGESTED_QUESTIONS = [
+  "Quelle assurance auto proposez-vous ?",
+  "Comment déclarer un sinistre ?",
+  "Que couvre la Multirisque Habitation ?",
+  "Quel groupe possède ASTREE Assurances ?"
+];
 
 function ChatWidget() {
   const [messages, setMessages] = useState([{ role: 'assistant', content: WELCOME_MESSAGE }]);
@@ -23,8 +29,8 @@ function ChatWidget() {
     });
   };
 
-  const envoyerMessage = async () => {
-    const userMessage = input.trim();
+  const envoyerMessage = async (suggestion) => {
+    const userMessage = (suggestion ?? input).trim();
     if (!userMessage || loading) return;
 
     setMessages((previous) => [...previous, { role: 'user', content: userMessage }, { role: 'assistant', content: '', sources: [] }]);
@@ -85,6 +91,15 @@ function ChatWidget() {
             {message.sources?.length > 0 && <div className="sources">Sources : {message.sources.map((source, sourceIndex) => <a key={source} href={source} target="_blank" rel="noreferrer">[{sourceIndex + 1}]</a>)}</div>}
           </article>
         ))}
+        {messages.length === 1 && !loading && (
+          <div className="suggestions" aria-label="Questions suggérées">
+            {SUGGESTED_QUESTIONS.map((question) => (
+              <button key={question} type="button" className="suggestion-btn" onClick={() => envoyerMessage(question)}>
+                {question}
+              </button>
+            ))}
+          </div>
+        )}
         <div ref={messagesEndRef} />
       </section>
       <form className="chat-input" onSubmit={(event) => { event.preventDefault(); envoyerMessage(); }}>

@@ -61,6 +61,28 @@
   color: #0b3d91;
 }
 
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.suggestion-btn {
+  background: white;
+  border: 1px solid #0b3d91;
+  color: #0b3d91;
+  border-radius: 16px;
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.suggestion-btn:hover {
+  background: #eaf0fb;
+}
+
 .chat-input {
   display: flex;
   padding: 12px;
@@ -110,4 +132,5 @@
   .chat-container { height: 100svh; margin: 0; border-radius: 0; border: 0; }
   .chat-input { padding: 8px; }
   .chat-input button { padding: 0 12px; }
+  .suggestion-btn { font-size: 12px; padding: 6px 10px; }
 }

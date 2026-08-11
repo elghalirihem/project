@@ -12,7 +12,9 @@
   "type": "commonjs",
   "dependencies": {
     "cors": "^2.8.6",
-    "express": "^5.2.1",
-    "node-fetch": "^2.7.0"
+    "express": "^4.22.2",
+    "node-fetch": "^2.7.0",
+    "swagger-jsdoc": "^6.3.0",
+    "swagger-ui-express": "^5.0.1"
   }
 }

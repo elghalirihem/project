@@ -49,6 +49,45 @@ function appendConversation(session, question, answer) {
   session.updatedAt = Date.now();
 }
 
+/**
+ * @swagger
+ * /api/chat:
+ *   post:
+ *     summary: Envoyer une question au chatbot
+ *     tags: [Chat]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [message, sessionId]
+ *             properties:
+ *               message:
+ *                 type: string
+ *                 example: Quelles sont les garanties de la Multirisque Habitation ?
+ *               sessionId:
+ *                 type: string
+ *                 example: abc123
+ *     responses:
+ *       200:
+ *         description: Réponse générée par le chatbot
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 reponse:
+ *                   type: string
+ *                 sources:
+ *                   type: array
+ *                   items:
+ *                     type: string
+ *       400:
+ *         description: message ou sessionId manquant/invalide
+ *       502:
+ *         description: Service RAG indisponible
+ */
 router.post("/chat", async (req, res) => {
   const validationError = validateRequest(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
@@ -67,6 +106,30 @@ router.post("/chat", async (req, res) => {
   }
 });
 
+/**
+ * @swagger
+ * /api/chat/stream:
+ *   post:
+ *     summary: Envoyer une question au chatbot avec réponse en streaming (Server-Sent Events)
+ *     tags: [Chat]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [message, sessionId]
+ *             properties:
+ *               message:
+ *                 type: string
+ *               sessionId:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Flux SSE (text/event-stream) contenant les morceaux de réponse
+ *       400:
+ *         description: message ou sessionId manquant/invalide
+ */
 router.post("/chat/stream", async (req, res) => {
   const validationError = validateRequest(req.body);
   if (validationError) return res.status(400).json({ error: validationError });
@@ -104,7 +167,48 @@ router.post("/chat/stream", async (req, res) => {
   res.end();
 });
 
+/**
+ * @swagger
+ * /api/historique/{sessionId}:
+ *   get:
+ *     summary: Récupérer l'historique d'une session de conversation
+ *     tags: [Historique]
+ *     parameters:
+ *       - in: path
+ *         name: sessionId
+ *         required: true
+ *         schema:
+ *           type: string
+ *     responses:
+ *       200:
+ *         description: Liste des messages de la session
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 historique:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       role:
+ *                         type: string
+ *                       content:
+ *                         type: string
+ */
 router.get("/historique/:sessionId", (req, res) => res.json({ historique: getSession(req.params.sessionId).messages }));
+
+/**
+ * @swagger
+ * /api/health:
+ *   get:
+ *     summary: Vérifier que l'API est en ligne
+ *     tags: [Santé]
+ *     responses:
+ *       200:
+ *         description: Le service fonctionne
+ */
 router.get("/health", (_req, res) => res.json({ status: "ok" }));
 
 module.exports = router;
