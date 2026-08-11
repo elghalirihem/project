@@ -67,12 +67,7 @@ def construire_contexte(passages):
     return "\n\n".join(blocs)
 
 def preparer_requete(question, historique=None):
-    if historique:
-        messages_user = [m["content"] for m in historique if m["role"] == "user"]
-        premier_sujet = messages_user[0] if messages_user else ""
-        requete_recherche = f"{premier_sujet} {question}"
-    else:
-        requete_recherche = question
+    requete_recherche = reformuler_question(question, historique)
     passages = rechercher_passages(requete_recherche)
     contexte = construire_contexte(passages)
 

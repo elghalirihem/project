@@ -1,53 +1,9 @@
 const express = require("express");
-const fetch = require("node-fetch");
 const router = express.Router();
 
-const sessions = new Map();
-const MAX_MESSAGE_LENGTH = 1_500;
-const MAX_HISTORY_MESSAGES = 10;
-const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
-const RAG_API_URL = process.env.RAG_API_URL || "http://localhost:5001";
-
-function getSession(sessionId) {
-  const session = sessions.get(sessionId);
-  if (!session || Date.now() - session.updatedAt > SESSION_TTL_MS) {
-    const freshSession = { messages: [], updatedAt: Date.now() };
-    sessions.set(sessionId, freshSession);
-    return freshSession;
-  }
-  session.updatedAt = Date.now();
-  return session;
-}
-
-function validateRequest(body) {
-  const { message, sessionId } = body || {};
-  if (typeof message !== "string" || !message.trim() || typeof sessionId !== "string" || !sessionId.trim()) return "message et sessionId requis";
-  if (message.trim().length > MAX_MESSAGE_LENGTH || sessionId.length > 200) return "message ou sessionId trop long";
-  return null;
-}
-
-async function requestRag(path, payload) {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45_000);
-  try {
-    const response = await fetch(`${RAG_API_URL}${path}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-      signal: controller.signal
-    });
-    if (!response.ok) throw new Error(`Service RAG indisponible (${response.status})`);
-    return response;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
-function appendConversation(session, question, answer) {
-  session.messages.push({ role: "user", content: question }, { role: "assistant", content: answer });
-  session.messages = session.messages.slice(-MAX_HISTORY_MESSAGES);
-  session.updatedAt = Date.now();
-}
+const { getSession, appendConversation } = require("../services/sessionService");
+const { requestRag } = require("../services/ragService");
+const { validateRequest } = require("../services/validation");
 
 /**
  * @swagger
