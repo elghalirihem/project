@@ -11,6 +11,7 @@ const SUGGESTED_QUESTIONS = [
 ];
 
 function ChatWidget() {
+  const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([{ role: 'assistant', content: WELCOME_MESSAGE }]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -82,32 +83,49 @@ function ChatWidget() {
   };
 
   return (
-    <main className="chat-container" aria-label="Assistant ASTREE Assurances">
-      <header className="chat-header"><span>Assistant ASTREE Assurances</span><small>Réponses issues du site officiel</small></header>
-      <section className="chat-messages" aria-live="polite">
-        {messages.map((message, index) => (
-          <article key={index} className={`message ${message.role}`}>
-            <p>{message.content || (loading && index === messages.length - 1 ? 'L’assistant rédige sa réponse…' : '')}</p>
-            {message.sources?.length > 0 && <div className="sources">Sources : {message.sources.map((source, sourceIndex) => <a key={source} href={source} target="_blank" rel="noreferrer">[{sourceIndex + 1}]</a>)}</div>}
-          </article>
-        ))}
-        {messages.length === 1 && !loading && (
-          <div className="suggestions" aria-label="Questions suggérées">
-            {SUGGESTED_QUESTIONS.map((question) => (
-              <button key={question} type="button" className="suggestion-btn" onClick={() => envoyerMessage(question)}>
-                {question}
-              </button>
+    <div className="chat-widget-root">
+      {isOpen && (
+        <main className="chat-container" aria-label="Assistant ASTREE Assurances">
+          <header className="chat-header">
+            <span>Assistant ASTREE Assurances</span>
+            <small>Réponses issues du site officiel</small>
+            <button type="button" className="chat-close-btn" onClick={() => setIsOpen(false)} aria-label="Fermer le chat">✕</button>
+          </header>
+          <section className="chat-messages" aria-live="polite">
+            {messages.map((message, index) => (
+              <article key={index} className={`message ${message.role}`}>
+                <p>{message.content || (loading && index === messages.length - 1 ? 'L’assistant rédige sa réponse…' : '')}</p>
+                {message.sources?.length > 0 && <div className="sources">Sources : {message.sources.map((source, sourceIndex) => <a key={source} href={source} target="_blank" rel="noreferrer">[{sourceIndex + 1}]</a>)}</div>}
+              </article>
             ))}
-          </div>
-        )}
-        <div ref={messagesEndRef} />
-      </section>
-      <form className="chat-input" onSubmit={(event) => { event.preventDefault(); envoyerMessage(); }}>
-        <label className="sr-only" htmlFor="chat-question">Votre question</label>
-        <textarea id="chat-question" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="Posez votre question sur les assurances ASTREE…" rows={2} maxLength={1500} disabled={loading} />
-        {loading ? <button type="button" className="secondary" onClick={annuler}>Arrêter</button> : <button type="submit" disabled={!input.trim()}>Envoyer</button>}
-      </form>
-    </main>
+            {messages.length === 1 && !loading && (
+              <div className="suggestions" aria-label="Questions suggérées">
+                {SUGGESTED_QUESTIONS.map((question) => (
+                  <button key={question} type="button" className="suggestion-btn" onClick={() => envoyerMessage(question)}>
+                    {question}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div ref={messagesEndRef} />
+          </section>
+          <form className="chat-input" onSubmit={(event) => { event.preventDefault(); envoyerMessage(); }}>
+            <label className="sr-only" htmlFor="chat-question">Votre question</label>
+            <textarea id="chat-question" value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={handleKeyDown} placeholder="Posez votre question sur les assurances ASTREE…" rows={2} maxLength={1500} disabled={loading} />
+            {loading ? <button type="button" className="secondary" onClick={annuler}>Arrêter</button> : <button type="submit" disabled={!input.trim()}>Envoyer</button>}
+          </form>
+        </main>
+      )}
+
+      <button
+        type="button"
+        className="chat-bubble-btn"
+        onClick={() => setIsOpen((previous) => !previous)}
+        aria-label={isOpen ? 'Fermer le chat' : 'Ouvrir le chat'}
+      >
+        {isOpen ? '✕' : '💬'}
+      </button>
+    </div>
   );
 }
 

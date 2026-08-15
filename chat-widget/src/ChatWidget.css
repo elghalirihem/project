@@ -134,3 +134,76 @@
   .chat-input button { padding: 0 12px; }
   .suggestion-btn { font-size: 12px; padding: 6px 10px; }
 }
+
+/* ── Bulle flottante ── */
+
+.chat-widget-root {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.chat-widget-root .chat-container {
+  margin: 0 0 12px 0;
+  width: 380px;
+  max-width: 92vw;
+  height: 560px;
+  max-height: 75vh;
+}
+
+.chat-bubble-btn {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: #0b3d91;
+  color: white;
+  font-size: 26px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease;
+}
+
+.chat-bubble-btn:hover {
+  transform: scale(1.05);
+}
+
+.chat-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: transparent;
+  border: none;
+  color: white;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.chat-header {
+  position: relative;
+}
+
+@media (max-width: 480px) {
+  .chat-widget-root .chat-container {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 0;
+    margin: 0;
+    position: fixed;
+    inset: 0;
+  }
+
+  .chat-widget-root {
+    bottom: 0;
+    right: 0;
+  }
+}
