@@ -4,7 +4,7 @@ const RAG_API_URL = process.env.RAG_API_URL || "http://localhost:5001";
 
 async function requestRag(path, payload) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 45_000);
+  const timeout = setTimeout(() => controller.abort(), 240_000);
   try {
     const response = await fetch(`${RAG_API_URL}${path}`, {
       method: "POST",

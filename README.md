@@ -1,61 +1,96 @@
-# Semaine 1 — Collecte du site ASTREE Assurances
+# Chatbot RAG ASTREE Assurances
 
-Ce dossier contient les scripts pour **Sprint A** (explorer/lister les pages)
-et **Sprint B** (extraire et sauvegarder le texte) de la Semaine 1 du plan
-de stage.
+Chatbot RAG local qui répond à partir des contenus indexés du site officiel
+d'ASTREE Assurances. Il adapte la réponse au français, à l'arabe, à l'anglais
+et à la derja tunisienne.
 
-## Installation (sur ton PC Windows)
+## Architecture
 
-```bash
-cd chatbot-rag-scraper
+- `scraper/` : préparation des données, index ChromaDB et API RAG Flask.
+- `backend-api/` : API Express, sessions de conversation et relais SSE.
+- `chat-widget/` : widget React/Vite affiché dans le navigateur.
+- `project/` : ancien sous-projet Git ; ce n'est pas le répertoire de travail
+  de l'application courante.
+
+## Prérequis
+
+- Python 3.11 ou 3.12
+- Node.js 20+
+- [Ollama](https://ollama.com/download), avec le modèle configuré :
+
+```powershell
+ollama pull mistral:7b-instruct-q4_0
+```
+
+Les modèles d'embeddings et de reranking doivent être disponibles dans le
+cache local. Pour autoriser leur téléchargement lors de la première
+installation, définir `MODEL_LOCAL_FILES_ONLY=false` dans `scraper/.env`.
+
+## Installation
+
+```powershell
+cd C:\Users\ghali\Desktop\stage\chatbot-rag-stage
+.\.venv\Scripts\Activate.ps1
+pip install -r .\scraper\requirements.txt
+
+cd .\backend-api
+npm install
+
+cd ..\chat-widget
 npm install
 ```
 
-Ça va installer Puppeteer (~300 Mo, inclut un Chromium — patience au premier `npm install`).
+Copier `scraper/.env.example` vers `scraper/.env`, puis adapter les valeurs si
+nécessaire. Après une nouvelle collecte, reconstruire l'index avec
+`python reconstruire_index.py` depuis le dossier `scraper`.
 
-## Étape 1 — Sprint A : explorer le site
+## Démarrage local
 
-```bash
-npm run crawl
+Ouvrir trois terminaux PowerShell.
+
+```powershell
+# Terminal 1 : RAG Flask
+cd C:\Users\ghali\Desktop\stage\chatbot-rag-stage
+.\.venv\Scripts\Activate.ps1
+cd .\scraper
+python rag_api.py
 ```
 
-Ce script :
-- part de `https://www.astree.com.tn`
-- suit tous les liens internes du site (max 300 pages, sécurité anti-boucle)
-- ignore automatiquement mentions légales, cookies, PDF, images, login
-- affiche la progression en direct dans le terminal
-
-**Résultat** dans `output/` :
-- `sitemap.json` → liste complète des URLs trouvées, avec titre + nb de mots
-- `rapport-crawl.txt` → rapport lisible (nb de pages, nb de mots total)
-
-👉 **Regarde `rapport-crawl.txt` en premier.** C'est ton livrable "Rapport : nb
-pages, nb mots" demandé dans le plan. Si tu vois des pages bizarres (login,
-espace client, articles en double), ajoute leur motif dans `IGNORE_PATTERNS`
-en haut de `crawl.js` et relance.
-
-## Étape 2 — Sprint B : télécharger le contenu texte
-
-```bash
-npm run scrape
+```powershell
+# Terminal 2 : API Express
+cd C:\Users\ghali\Desktop\stage\chatbot-rag-stage\backend-api
+npm start
 ```
 
-Ce script relit `sitemap.json` et sauvegarde le texte propre de chaque page
-dans `output/pages/*.txt` (un fichier par page, avec l'URL en en-tête).
+```powershell
+# Terminal 3 : interface React
+cd C:\Users\ghali\Desktop\stage\chatbot-rag-stage\chat-widget
+npm run dev
+```
 
-⚠️ **Avant de lancer**, ouvre 2-3 pages du site avec F12 (inspecteur du
-navigateur) et vérifie les classes CSS du menu/footer. Ajuste
-`SELECTORS_TO_REMOVE` dans `scrape.js` si le menu ou le footer d'ASTREE
-utilisent des classes différentes de celles par défaut (`.menu`, `.navbar`,
-etc.) — sinon ils vont polluer le texte extrait.
+Ouvrir ensuite `http://localhost:5173`.
 
-## Vérification finale (checklist Sprint B du plan)
+Les contrôles de disponibilité sont :
 
-- [ ] `output/sitemap.json` contient la liste complète des pages
-- [ ] `output/pages/` contient un `.txt` par page utile
-- [ ] Chaque fichier a bien son URL en en-tête
-- [ ] Ouvre 3-4 fichiers au hasard : le texte est lisible, pas de menu/footer
-      qui traîne, pas de page vide
+```powershell
+Invoke-WebRequest http://localhost:5001/api/health
+Invoke-WebRequest http://localhost:3001/api/health
+```
 
-Une fois cette checklist validée → **Jalon Fin S1 atteint**, on passe à la
-Semaine 2 (nettoyage + chunking).
+## Vérifications
+
+```powershell
+cd backend-api
+npm test
+
+cd ..
+python -m py_compile scraper/chatbot.py scraper/rag_api.py
+```
+
+Exemples de questions :
+
+- `Quelles sont les garanties de l'assurance auto ?`
+- `What does car insurance cover?`
+- `ما هي ضمانات تأمين السيارات؟`
+- `شنوة الضمانات متاع تأمين السيارات؟`
+- `chneya les garanties mta3 assurance auto?`

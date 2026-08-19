@@ -2,6 +2,25 @@ import json
 import chromadb
 from sentence_transformers import SentenceTransformer
 
+
+def categoriser_chunk(chunk):
+    texte = " ".join((chunk.get("titre", ""), chunk.get("url", ""))).lower()
+    mots_categories = {
+        "automobile": ("automobile", "auto", "voiture"),
+        "habitation": ("habitation", "logement", "maison"),
+        "voyage": ("voyage", "assistance voyage"),
+        "bateau": ("bateau", "plaisance", "naval"),
+        "prevoyance": ("prévoyance", "prevoyance", "accident"),
+        "epargne": ("épargne", "epargne", "retraite"),
+        "garantie_pret": ("prêt", "pret", "crédit", "credit"),
+        "sinistre": ("sinistre",),
+        "contact": ("contact", "agence"),
+    }
+    for categorie, mots in mots_categories.items():
+        if any(mot in texte for mot in mots):
+            return categorie
+    return "general"
+
 # ── 1. Charger les chunks ──
 with open("astree_chunks.json", "r", encoding="utf-8") as f:
     chunks = json.load(f)
@@ -21,7 +40,14 @@ print("Base ChromaDB prête !")
 # ── 4. Vectoriser et indexer tous les chunks ──
 textes = [c["texte"] for c in chunks]
 ids = [f"chunk_{i}" for i in range(len(chunks))]
-metadatas = [{"url": c["url"], "titre": c["titre"]} for c in chunks]
+metadatas = [
+    {
+        "url": chunk["url"],
+        "titre": chunk["titre"],
+        "categorie": categoriser_chunk(chunk),
+    }
+    for chunk in chunks
+]
 
 print("Calcul des embeddings...")
 embeddings = model.encode(textes, show_progress_bar=True).tolist()

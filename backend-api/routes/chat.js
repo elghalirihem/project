@@ -4,6 +4,7 @@ const router = express.Router();
 const { getSession, appendConversation } = require("../services/sessionService");
 const { requestRag } = require("../services/ragService");
 const { validateRequest } = require("../services/validation");
+const { temporaryError } = require("../services/language");
 
 /**
  * @swagger
@@ -53,12 +54,14 @@ router.post("/chat", async (req, res) => {
   try {
     const response = await requestRag("/api/rag", { question: message.trim(), historique: session.messages });
     const data = await response.json();
-    if (data.error) return res.status(502).json({ error: data.error });
+    if (data.error || typeof data.reponse !== "string" || !data.reponse.trim()) {
+      return res.status(502).json({ error: data.error || temporaryError(message) });
+    }
     appendConversation(session, message.trim(), data.reponse);
     res.json({ reponse: data.reponse, sources: data.sources });
   } catch (err) {
     console.error("Erreur RAG:", err.message);
-    res.status(502).json({ error: "Le service de reponse est temporairement indisponible." });
+    res.status(502).json({ error: temporaryError(message) });
   }
 });
 
@@ -92,35 +95,52 @@ router.post("/chat/stream", async (req, res) => {
   const { message, sessionId } = req.body;
   const session = getSession(sessionId);
 
+  let response;
+  try {
+    response = await requestRag("/api/rag/stream", { question: message.trim(), historique: session.messages });
+  } catch (err) {
+    console.error("Erreur RAG streaming:", err.message);
+    return res.status(502).json({ error: temporaryError(message) });
+  }
+
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache, no-transform");
   res.setHeader("Connection", "keep-alive");
+  res.setHeader("X-Accel-Buffering", "no");
   res.flushHeaders();
 
+  let answer = "";
+  let buffer = "";
+  let receivedError = false;
   try {
-    const response = await requestRag("/api/rag/stream", { question: message.trim(), historique: session.messages });
-    let answer = "";
-    let buffer = "";
     for await (const chunk of response.body) {
-      const text = chunk.toString("utf-8");
+      const text = chunk.toString("utf8");
       res.write(text);
       buffer += text;
       const events = buffer.split("\n\n");
       buffer = events.pop();
+
       for (const event of events) {
         if (!event.startsWith("data: ")) continue;
         try {
           const payload = JSON.parse(event.slice(6));
-          if (payload.type === "chunk") answer += payload.content;
-        } catch (_) { /* Event incomplet ou invalide : il est ignore. */ }
+          if (payload.type === "chunk" && typeof payload.content === "string") answer += payload.content;
+          if (payload.type === "error") receivedError = true;
+        } catch (_error) {
+          // Un événement SSE invalide ne doit pas faire tomber le flux entier.
+        }
       }
     }
-    appendConversation(session, message.trim(), answer);
+    if (!receivedError && answer.trim()) appendConversation(session, message.trim(), answer);
+    if (!receivedError && !answer.trim()) {
+      res.write(`data: ${JSON.stringify({ type: "error", error: temporaryError(message) })}\n\n`);
+    }
   } catch (err) {
-    console.error("Erreur RAG streaming:", err.message);
-    res.write(`data: ${JSON.stringify({ type: "error", error: "Le service de reponse est temporairement indisponible." })}\n\n`);
+    console.error("Erreur pendant le flux RAG:", err.message);
+    res.write(`data: ${JSON.stringify({ type: "error", error: temporaryError(message) })}\n\n`);
+  } finally {
+    res.end();
   }
-  res.end();
 });
 
 /**

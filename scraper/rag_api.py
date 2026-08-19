@@ -4,7 +4,14 @@ import os
 from flask import Flask, Response, jsonify, request
 from flask_cors import CORS
 
-from chatbot import generer_reponse, generer_reponse_stream, preparer_requete
+from chatbot import (
+    est_question_pertinente,
+    generer_reponse,
+    generer_reponse_stream,
+    preparer_requete,
+    reponse_erreur,
+    reponse_hors_sujet,
+)
 
 app = Flask(__name__)
 allowed_origins = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")]
@@ -44,7 +51,7 @@ def rag():
         return jsonify(generer_reponse(question, historique=historique))
     except Exception as exc:
         app.logger.exception("Erreur de generation RAG: %s", exc)
-        return jsonify({"error": "Le service RAG est temporairement indisponible."}), 503
+        return jsonify({"error": reponse_erreur(question)}), 503
 
 
 @app.route("/api/rag/stream", methods=["POST"])
@@ -52,21 +59,35 @@ def rag_stream():
     question, historique, erreur = lire_requete()
     if erreur:
         return erreur
+
+    # Le flux doit suivre les mêmes règles que l'endpoint non streaming,
+    # y compris la réponse localisée pour les questions hors sujet.
+    if not est_question_pertinente(question):
+        def generer_hors_sujet():
+            yield f"data: {json.dumps({'type': 'sources', 'sources': []})}\n\n"
+            yield f"data: {json.dumps({'type': 'chunk', 'content': reponse_hors_sujet(question)})}\n\n"
+            yield f"data: {json.dumps({'type': 'done'})}\n\n"
+
+        return Response(generer_hors_sujet(), mimetype="text/event-stream")
+
     try:
-        messages, sources = preparer_requete(question, historique=historique)
+        messages, sources, _passages, _question_reformulee, _categories = preparer_requete(
+            question, historique=historique
+        )
     except Exception as exc:
         app.logger.exception("Erreur de preparation RAG: %s", exc)
-        return jsonify({"error": "Le service RAG est temporairement indisponible."}), 503
+        return jsonify({"error": reponse_erreur(question)}), 503
 
     def generer():
         try:
-            yield f"data: {json.dumps({'type': 'sources', 'sources': sources})}\n\n"
-            for morceau in generer_reponse_stream(messages):
+            urls_sources = [source["url"] for source in sources]
+            yield f"data: {json.dumps({'type': 'sources', 'sources': urls_sources})}\n\n"
+            for morceau in generer_reponse_stream(messages, question=question):
                 yield f"data: {json.dumps({'type': 'chunk', 'content': morceau})}\n\n"
             yield f"data: {json.dumps({'type': 'done'})}\n\n"
         except Exception as exc:
             app.logger.exception("Erreur de streaming RAG: %s", exc)
-            yield f"data: {json.dumps({'type': 'error', 'error': 'La generation a echoue.'})}\n\n"
+            yield f"data: {json.dumps({'type': 'error', 'error': reponse_erreur(question)})}\n\n"
 
     return Response(generer(), mimetype="text/event-stream")
 

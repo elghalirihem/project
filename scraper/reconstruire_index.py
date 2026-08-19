@@ -2,6 +2,26 @@ import json
 import chromadb
 from sentence_transformers import SentenceTransformer
 
+
+def categoriser_chunk(chunk):
+    """Déduit une catégorie stable à partir du titre et de l'URL du site."""
+    texte = " ".join((chunk.get("titre", ""), chunk.get("url", ""))).lower()
+    mots_categories = {
+        "automobile": ("automobile", "auto", "voiture"),
+        "habitation": ("habitation", "logement", "maison"),
+        "voyage": ("voyage", "assistance voyage"),
+        "bateau": ("bateau", "plaisance", "naval"),
+        "prevoyance": ("prévoyance", "prevoyance", "accident"),
+        "epargne": ("épargne", "epargne", "retraite"),
+        "garantie_pret": ("prêt", "pret", "crédit", "credit"),
+        "sinistre": ("sinistre",),
+        "contact": ("contact", "agence"),
+    }
+    for categorie, mots in mots_categories.items():
+        if any(mot in texte for mot in mots):
+            return categorie
+    return "general"
+
 print("Chargement du modèle d'embeddings...")
 embed_model = SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")
 
@@ -26,7 +46,14 @@ collection = client_chroma.create_collection(
 )
 
 textes = [c["texte"] for c in chunks]
-metadatas = [{"titre": c["titre"], "url": c["url"]} for c in chunks]
+metadatas = [
+    {
+        "titre": chunk["titre"],
+        "url": chunk["url"],
+        "categorie": categoriser_chunk(chunk),
+    }
+    for chunk in chunks
+]
 ids = [f"chunk_{i}" for i in range(len(chunks))]
 
 print("Calcul des embeddings...")

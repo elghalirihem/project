@@ -10,6 +10,19 @@ const SUGGESTED_QUESTIONS = [
   "Quel groupe possède ASTREE Assurances ?"
 ];
 
+function localConnectionError(message) {
+  const normalized = message.toLowerCase();
+  if (/(شنوة|شنيا|قداش|علاش|كيفاش|وين|توا|برشة|نحب|عندي|متاع|باش|موش|تنجم)/.test(normalized)
+    || /\b(chneya|chnowa|kadech|9adech|9addech|3lech|kifech|win|tawa|barsha|nheb|3andi|mta3|bech|mouch|tnajem)\b/.test(normalized)) {
+    return 'سامحنا، ما نجمنّاش نتصلوا بالخدمة توا. عاود جرّب بعد شوية.';
+  }
+  if (/[\u0600-\u06ff]/.test(message)) return 'عذرًا، تعذر الاتصال بالخدمة. يُرجى إعادة المحاولة بعد قليل.';
+  if (!/(bonjour|salut|comment|pourquoi|quel|quelle|assurance|garantie|sinistre|agence|contrat|merci|\bje\b|\bvous\b)/.test(normalized)) {
+    return 'Sorry, the service could not be reached. Please try again shortly.';
+  }
+  return 'Erreur de connexion au serveur. Réessayez dans quelques instants.';
+}
+
 function ChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([{ role: 'assistant', content: WELCOME_MESSAGE }]);
@@ -47,7 +60,11 @@ function ChatWidget() {
         body: JSON.stringify({ message: userMessage, sessionId: sessionId.current }),
         signal: controller.signal
       });
-      if (!res.ok || !res.body) throw new Error('Réponse du serveur invalide');
+      if (!res.ok || !res.body) {
+        let errorMessage = '';
+        try { errorMessage = (await res.json()).error || ''; } catch (_error) { /* réponse non JSON */ }
+        throw new Error(errorMessage || 'Réponse du serveur invalide');
+      }
 
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -60,14 +77,24 @@ function ChatWidget() {
         buffer = events.pop();
         for (const event of events) {
           if (!event.startsWith('data: ')) continue;
-          const payload = JSON.parse(event.slice(6));
-          if (payload.type === 'sources') updateLastMessage((message) => ({ ...message, sources: payload.sources }));
+          let payload;
+          try {
+            payload = JSON.parse(event.slice(6));
+          } catch (_error) {
+            continue;
+          }
+          if (payload.type === 'sources') updateLastMessage((message) => ({ ...message, sources: payload.sources, mode: payload.mode }));
           if (payload.type === 'chunk') updateLastMessage((message) => ({ ...message, content: message.content + payload.content }));
           if (payload.type === 'error') updateLastMessage(() => ({ role: 'assistant', content: `Erreur : ${payload.error}` }));
         }
       }
     } catch (error) {
-      if (error.name !== 'AbortError') updateLastMessage(() => ({ role: 'assistant', content: 'Erreur de connexion au serveur. Réessayez dans quelques instants.' }));
+      if (error.name !== 'AbortError') {
+        const content = error.name === 'TypeError' || error.message === 'Réponse du serveur invalide'
+          ? localConnectionError(userMessage)
+          : error.message;
+        updateLastMessage(() => ({ role: 'assistant', content }));
+      }
     } finally {
       if (abortController.current === controller) abortController.current = null;
       setLoading(false);
@@ -94,7 +121,10 @@ function ChatWidget() {
           <section className="chat-messages" aria-live="polite">
             {messages.map((message, index) => (
               <article key={index} className={`message ${message.role}`}>
-                <p>{message.content || (loading && index === messages.length - 1 ? 'L’assistant rédige sa réponse…' : '')}</p>
+                <p>{message.content || (loading && index === messages.length - 1 ? "L'assistant rédige sa réponse…" : '')}</p>
+                {message.role === 'assistant' && message.mode === 'fallback' && message.content && (
+                  <div className="fallback-badge">ℹ️ Réponse générale (hors site officiel Astree)</div>
+                )}
                 {message.sources?.length > 0 && <div className="sources">Sources : {message.sources.map((source, sourceIndex) => <a key={source} href={source} target="_blank" rel="noreferrer">[{sourceIndex + 1}]</a>)}</div>}
               </article>
             ))}
